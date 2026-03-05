@@ -1,5 +1,12 @@
+package ru.yandex.praktikumchatapp
+
+import app.cash.turbine.test
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -33,13 +40,31 @@ class ChatViewModelTest {
     fun `send message should update state with MyMessage`() = runTest {
         val message = Message.MyMessage("TestMessage")
 
-        // TODO Задание 5: допишите юнит-тест
+        viewModel.chatState.test {
+            assert(awaitItem().messages.isEmpty())
+            viewModel.sendMyMessage(message.text)
+            assert(awaitItem().messages.first() == message)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test
     fun testReceiveMessage_concurrentMessages() = runTest {
         val messagesToSend = (1..100).map { Message.MyMessage("Message $it") }
+        val coroutineScope = CoroutineScope(Job() + testDispatcher)
 
-        // TODO Задание 6: допишите юнит-тест
+        messagesToSend
+            .map {
+                coroutineScope.launch {
+                    viewModel.sendMyMessage(it.text)
+
+                }
+            }
+            .joinAll()
+
+        assert(viewModel.chatState.value.messages.size == 100)
+        viewModel.chatState.value.messages.forEachIndexed { index, message ->
+            assert(message == messagesToSend[index])
+        }
     }
 }
