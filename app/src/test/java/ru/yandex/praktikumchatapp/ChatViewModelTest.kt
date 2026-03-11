@@ -50,7 +50,8 @@ class ChatViewModelTest {
 
     @Test
     fun testReceiveMessage_concurrentMessages() = runTest {
-        val messagesToSend = (1..100).map { Message.MyMessage("Message $it") }
+        val messagesSize = 100
+        val messagesToSend = (1..messagesSize).map { Message.MyMessage("Message $it") }
         val coroutineScope = CoroutineScope(Job() + testDispatcher)
 
         messagesToSend
@@ -62,7 +63,7 @@ class ChatViewModelTest {
             }
             .joinAll()
 
-        assert(viewModel.chatState.value.messages.size == 100)
+        assert(viewModel.chatState.value.messages.size == messagesSize)
         viewModel.chatState.value.messages.forEachIndexed { index, message ->
             assert(message == messagesToSend[index])
         }
